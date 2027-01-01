@@ -286,10 +286,10 @@
                     <i class="fas fa-sign-in-alt"></i> <span id="portal-submit-text">Masuk ke Portal Kasir</span>
                 </button>
 
-                <!-- Tombol Install WebAPK langsung dari Portal Login -->
-                <button type="button" id="btn-portal-pwa-install" onclick="triggerPwaInstall()" class="hidden w-full py-2.5 bg-teal-50 hover:bg-teal-100 text-sidebar border border-teal-200 rounded-xl font-bold text-xs transition items-center justify-center gap-2">
+                <!-- Tombol Install WebAPK langsung dari Portal Login (Selalu tampil selama belum terinstal) -->
+                <button type="button" id="btn-portal-pwa-install" onclick="triggerPwaInstall()" class="flex w-full py-2.5 bg-teal-50 hover:bg-teal-100 text-sidebar border border-teal-200 rounded-xl font-bold text-xs transition items-center justify-center gap-2">
                     <i class="fas fa-mobile-screen-button text-accent-teal"></i>
-                    <span>Install Aplikasi ke Android (WebAPK)</span>
+                    <span id="portal-pwa-install-text">Install Aplikasi (WebAPK)</span>
                 </button>
 
                 <!-- Konfigurasi API Google Sheets (Opsional untuk GitHub Pages / di luar GAS) -->
@@ -409,6 +409,14 @@
                         <span>Pengaturan</span>
                     </a>
 
+                    <a href="javascript:void(0)" id="sidebar-pwa-install" onclick="triggerPwaInstall()" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-accent-yellow hover:bg-white/10 transition-all text-sm font-semibold">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-download w-5 text-center"></i>
+                            <span>Install Aplikasi</span>
+                        </div>
+                        <span id="sidebar-pwa-badge" class="bg-accent-yellow/20 text-accent-yellow text-[10px] font-bold px-2 py-0.5 rounded-md">App</span>
+                    </a>
+
                     <a href="javascript:void(0)" onclick="handleLogout()" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-teal-100/85 hover:bg-white/10 hover:text-white transition-all text-sm font-medium">
                         <i class="fas fa-sign-out-alt w-5 text-center"></i>
                         <span>Keluar</span>
@@ -448,10 +456,10 @@
 
                 <!-- Right Controls -->
                 <div class="flex items-center gap-2 sm:gap-3">
-                    <!-- PWA Install Shortcut Button (Muncul otomatis saat browser mendukung beforeinstallprompt) -->
-                    <button type="button" id="btn-pwa-install" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 px-3 h-9 rounded-xl bg-accent-yellow hover:bg-yellow-300 text-sidebar-dark shadow-sm text-xs font-extrabold transition" title="Install Aplikasi ke Home Screen">
+                    <!-- PWA Install Shortcut Button (Selalu tampil sampai aplikasi terinstal sebagai WebAPK) -->
+                    <button type="button" id="btn-pwa-install" onclick="triggerPwaInstall()" class="flex items-center gap-1.5 px-2.5 sm:px-3 h-9 rounded-xl bg-accent-yellow hover:bg-yellow-300 text-sidebar-dark shadow-sm text-xs font-extrabold transition" title="Install Aplikasi ke Home Screen / WebAPK">
                         <i class="fas fa-download text-[11px]"></i>
-                        <span class="hidden sm:inline">Install App</span>
+                        <span>Install</span>
                     </button>
 
                     <!-- Database Sync Status & Refresh Button -->
@@ -2292,6 +2300,50 @@
         </div>
     </div>
 
+    <!-- PWA / WEBAPK INSTALL GUIDE & DIAGNOSTIC MODAL -->
+    <div id="pwa-install-modal" class="fixed inset-0 bg-gray-900/60 z-[75] hidden flex items-center justify-center backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-100 transform transition-all scale-95 opacity-0" id="pwa-install-modal-content">
+            <div class="p-5 flex justify-between items-center bg-sidebar text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-accent-yellow text-lg">
+                        <i class="fas fa-mobile-screen-button"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base leading-tight">Install Aplikasi KopiKita</h3>
+                        <p class="text-[11px] text-teal-100">Pasang ke layar utama sebagai WebAPK</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closePwaInstallModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[78dvh] overflow-y-auto">
+                <!-- Tombol Install Langsung (Muncul bila browser sudah siap memicu prompt native) -->
+                <button type="button" id="modal-btn-native-install" onclick="triggerNativePwaPrompt()" class="hidden w-full py-3 bg-accent-teal hover:bg-sidebar text-white rounded-xl font-bold text-sm transition shadow-md flex items-center justify-center gap-2">
+                    <i class="fas fa-download"></i> Install WebAPK Sekarang
+                </button>
+
+                <!-- Panduan Otomatis Sesuai Perangkat & Browser -->
+                <div id="pwa-install-guide-box" class="bg-teal-50/70 border border-teal-100 rounded-2xl p-4 space-y-2 text-xs text-gray-700"></div>
+
+                <!-- Cek Kesiapan WebAPK Live -->
+                <div class="bg-gray-50 border border-gray-200/80 rounded-2xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider">Status Syarat WebAPK</span>
+                        <button type="button" onclick="runPwaDiagnostics()" class="text-[11px] font-bold text-sidebar hover:underline">Cek Ulang</button>
+                    </div>
+                    <div id="pwa-diag-list" class="space-y-1.5 text-xs">
+                        <div class="text-gray-400">Memeriksa kesiapan WebAPK...</div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="closePwaInstallModal()" class="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-xs transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // =========================================================================
         // KONFIGURASI APLIKASI
@@ -2308,30 +2360,43 @@
         const ACTIVE_BIZ_DATE_STORAGE_KEY = 'kopikita_active_business_date_v1';
         const CLOSING_LOGS_STORAGE_KEY = 'kopikita_closing_logs_v1';
         const VERCEL_PROXY_URL = '/api/gas';
-        const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxsZriVxYqljiIv-A5NljQGsjsyI_LFf0kdmEn0LNvXWtodOeWlNb5v__fhU_nbau79TA/exec'; // Opsional; di Vercel sebaiknya diatur lewat Environment Variable GAS_API_URL
+        const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxsZriVxYqljiIv-A5NljQGsjsyI_LFf0kdmEn0LNvXWtodOeWlNb5v__fhU_nbau79TA/exec';
         const DEFAULT_CATEGORIES = ['Coffee', 'Non-Coffee', 'Pastry', 'Dessert', 'Makanan', 'Lainnya'];
-
         const PROMO_CONFIGS = {
             happy_hour: { label: 'Happy Hour (20%)', rate: 0.20 },
             balicycmove: { label: 'Balicycmove (10%)', rate: 0.10 }
         };
 
-        // --- PWA INITIALIZATION (MANIFEST, SERVICE WORKER & INSTALL PROMPT) ---
+        // --- PWA / WEBAPK SUPPORT ---
         let deferredPwaPrompt = null;
 
         function isRunningAsInstalledPwa() {
+            return window.matchMedia('(display-mode: standalone)').matches
+                || window.matchMedia('(display-mode: fullscreen)').matches
+                || window.navigator.standalone === true
+                || document.referrer.startsWith('android-app://');
+        }
+
+        function getRequestedShortcutView(role) {
             try {
-                return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-                    || window.navigator.standalone === true
-                    || document.referrer.startsWith('android-app://');
+                const params = new URLSearchParams(window.location.search || '');
+                const reqView = String(params.get('view') || '').trim().toLowerCase();
+                if (!reqView) return null;
+                const allowedAdmin = ['dashboard', 'pos', 'products', 'reports', 'analysis', 'hpp', 'expenses', 'modalcash', 'settings'];
+                const allowedKasir = ['pos', 'products', 'reports', 'expenses', 'modalcash'];
+                const allowed = role === 'admin' ? allowedAdmin : allowedKasir;
+                return allowed.includes(reqView) ? reqView : null;
             } catch (e) {
-                return false;
+                return null;
             }
         }
 
-        function setPwaInstallButtonsVisible(visible) {
+        function setPwaInstallButtonsVisible(visible, nativeReady = false) {
             const topBtn = document.getElementById('btn-pwa-install');
             const portalBtn = document.getElementById('btn-portal-pwa-install');
+            const portalText = document.getElementById('portal-pwa-install-text');
+            const sidebarBtn = document.getElementById('sidebar-pwa-install');
+            const sidebarBadge = document.getElementById('sidebar-pwa-badge');
             const banner = document.getElementById('pwa-install-banner');
 
             if (topBtn) {
@@ -2352,8 +2417,26 @@
                     portalBtn.classList.remove('flex');
                 }
             }
+            if (portalText) {
+                portalText.textContent = nativeReady
+                    ? 'Install Aplikasi Sekarang (WebAPK Siap)'
+                    : 'Install Aplikasi (WebAPK)';
+            }
+            if (sidebarBtn) {
+                if (visible) {
+                    sidebarBtn.classList.remove('hidden');
+                    sidebarBtn.classList.add('flex');
+                } else {
+                    sidebarBtn.classList.add('hidden');
+                    sidebarBtn.classList.remove('flex');
+                }
+            }
+            if (sidebarBadge) {
+                sidebarBadge.textContent = nativeReady ? 'Siap' : 'App';
+            }
             if (banner) {
-                if (visible && !sessionStorage.getItem('kopikita_pwa_dismissed')) {
+                // Banner melayang hanya muncul otomatis saat browser menembak event native beforeinstallprompt
+                if (visible && nativeReady && !sessionStorage.getItem('kopikita_pwa_dismissed')) {
                     banner.classList.remove('hidden');
                 } else {
                     banner.classList.add('hidden');
@@ -2361,84 +2444,36 @@
             }
         }
 
-        function getRequestedShortcutView(role) {
-            try {
-                const params = new URLSearchParams(window.location.search || '');
-                const reqView = (params.get('view') || '').trim();
-                if (!reqView) return null;
-                const allowed = role === 'admin'
-                    ? ['dashboard', 'pos', 'products', 'reports', 'analysis', 'hpp', 'expenses', 'modalcash', 'settings']
-                    : ['pos', 'products', 'reports', 'expenses', 'modalcash'];
-                return allowed.includes(reqView) ? reqView : null;
-            } catch (e) {
-                return null;
-            }
-        }
-
-        function buildPwaIconDataUri() {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-                <rect width="512" height="512" rx="112" fill="#0a5c5b"/>
-                <circle cx="400" cy="112" r="56" fill="#facc15" opacity="0.22"/>
-                <g transform="translate(96, 116) scale(13.3)" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
-                    <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" fill="#15c3a4" fill-opacity="0.28"/>
-                    <line x1="6" y1="2" x2="6" y2="4" stroke="#facc15"/>
-                    <line x1="10" y1="2" x2="10" y2="4" stroke="#facc15"/>
-                    <line x1="14" y1="2" x2="14" y2="4" stroke="#facc15"/>
-                </g>
-            </svg>`;
-            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-        }
-
         function initPwaSupport() {
             try {
-                const isHttpOrigin = window.location.protocol === 'https:' || window.location.protocol === 'http:';
-                const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-                const isSecure = window.location.protocol === 'https:' || isLocalhost;
-
-                // Di luar HTTP(S) atau di dalam Google Apps Script, gunakan ikon & manifest Data URI sebagai fallback
-                if (!isHttpOrigin || isGAS()) {
-                    const iconUri = buildPwaIconDataUri();
-                    const appleIconEl = document.getElementById('pwa-apple-icon');
-                    const faviconEl = document.getElementById('pwa-favicon');
-                    const manifestLink = document.getElementById('pwa-manifest-link');
-                    if (appleIconEl) appleIconEl.href = iconUri;
-                    if (faviconEl) faviconEl.href = iconUri;
-                    if (manifestLink) {
-                        const manifestObj = {
-                            name: 'KopiKita - POS & Cafe Management',
-                            short_name: 'KopiKita',
-                            start_url: '.',
-                            display: 'standalone',
-                            background_color: '#f4f7f6',
-                            theme_color: '#0a5c5b',
-                            icons: [{ src: iconUri, sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }]
-                        };
-                        manifestLink.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj)));
-                    }
-                } else if ('serviceWorker' in navigator && isSecure) {
-                    // Registrasi Service Worker file asli /sw.js (wajib agar Chrome Android membungkus WebAPK)
-                    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
-                        // Abaikan jika file /sw.js belum tersedia pada environment pratinjau
-                    });
+                // Daftarkan Service Worker asli saat dijalankan via HTTPS/localhost (bukan iframe GAS)
+                const isHttp = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+                if ('serviceWorker' in navigator && isHttp && !isGAS()) {
+                    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
                 }
 
-                // Sembunyikan seluruh tombol install jika sudah berjalan di dalam WebAPK / standalone
+                // Sembunyikan seluruh tombol install hanya jika sudah berjalan di dalam WebAPK / standalone
                 if (isRunningAsInstalledPwa()) {
-                    setPwaInstallButtonsVisible(false);
+                    setPwaInstallButtonsVisible(false, false);
                     return;
                 }
 
-                // Tangkap event beforeinstallprompt untuk memunculkan tombol Install WebAPK
+                // Tampilkan tombol Install Aplikasi sejak awal agar selalu mudah ditemukan
+                setPwaInstallButtonsVisible(true, Boolean(deferredPwaPrompt));
+
+                // Tangkap event beforeinstallprompt untuk mengaktifkan 1-klik install WebAPK
                 window.addEventListener('beforeinstallprompt', (e) => {
                     e.preventDefault();
                     deferredPwaPrompt = e;
-                    setPwaInstallButtonsVisible(true);
+                    setPwaInstallButtonsVisible(true, true);
+                    const modalBtn = document.getElementById('modal-btn-native-install');
+                    if (modalBtn) modalBtn.classList.remove('hidden');
                 });
 
                 window.addEventListener('appinstalled', () => {
                     deferredPwaPrompt = null;
-                    setPwaInstallButtonsVisible(false);
+                    setPwaInstallButtonsVisible(false, false);
+                    closePwaInstallModal();
                     showToast('KopiKita WebAPK berhasil diinstal ke perangkat Anda!', 'success');
                 });
             } catch (err) {
@@ -2446,21 +2481,167 @@
             }
         }
 
-        async function triggerPwaInstall() {
-            if (!deferredPwaPrompt) {
-                showToast('Buka menu Chrome (⋮) lalu pilih "Install app" / "Tambahkan ke layar utama".', 'info', 4500);
-                return;
-            }
+        async function triggerNativePwaPrompt() {
+            if (!deferredPwaPrompt) return false;
             deferredPwaPrompt.prompt();
             try {
                 const choice = await deferredPwaPrompt.userChoice;
                 if (choice && choice.outcome === 'accepted') {
-                    setPwaInstallButtonsVisible(false);
+                    setPwaInstallButtonsVisible(false, false);
+                    closePwaInstallModal();
                 }
             } catch (e) {
                 // Abaikan
             }
             deferredPwaPrompt = null;
+            return true;
+        }
+
+        async function triggerPwaInstall() {
+            if (deferredPwaPrompt) {
+                await triggerNativePwaPrompt();
+                return;
+            }
+            openPwaInstallModal();
+        }
+
+        function openPwaInstallModal() {
+            const modal = document.getElementById('pwa-install-modal');
+            const content = document.getElementById('pwa-install-modal-content');
+            const nativeBtn = document.getElementById('modal-btn-native-install');
+            const guideBox = document.getElementById('pwa-install-guide-box');
+            if (!modal || !content) return;
+
+            if (nativeBtn) {
+                if (deferredPwaPrompt) nativeBtn.classList.remove('hidden');
+                else nativeBtn.classList.add('hidden');
+            }
+
+            if (guideBox) {
+                const ua = navigator.userAgent || '';
+                const isIOS = /iPhone|iPad|iPod/i.test(ua);
+                const isAndroid = /Android/i.test(ua);
+                const isInApp = /FBAN|FBAV|Instagram|Line|WhatsApp|wv\)/i.test(ua);
+
+                if (isGAS()) {
+                    guideBox.innerHTML = `
+                        <div class="font-extrabold text-amber-700 flex items-center gap-1.5"><i class="fas fa-exclamation-triangle"></i> Dibuka dari Google Apps Script</div>
+                        <p>Instalasi <b>WebAPK</b> tidak didukung dari iframe Google Apps Script. Buka aplikasi melalui link <b>Vercel (HTTPS)</b> Anda menggunakan Google Chrome.</p>
+                    `;
+                } else if (isInApp) {
+                    guideBox.innerHTML = `
+                        <div class="font-extrabold text-amber-700 flex items-center gap-1.5"><i class="fas fa-exclamation-triangle"></i> Browser Bawaan Aplikasi Terdeteksi</div>
+                        <p>Anda membuka link dari dalam WhatsApp/Instagram/WebView. Ketuk menu <b>(⋮)</b> lalu pilih <b>Buka di Chrome</b> terlebih dahulu agar tombol <b>Install app (WebAPK)</b> muncul.</p>
+                    `;
+                } else if (isIOS) {
+                    guideBox.innerHTML = `
+                        <div class="font-extrabold text-sidebar flex items-center gap-1.5"><i class="fab fa-apple"></i> Cara Install di iPhone / iPad (Safari)</div>
+                        <ol class="list-decimal pl-4 space-y-1">
+                            <li>Ketuk tombol <b>Share</b> (ikon kotak dengan panah ke atas) di bagian bawah Safari.</li>
+                            <li>Gulir ke bawah lalu pilih <b>Add to Home Screen / Tambah ke Layar Utama</b>.</li>
+                            <li>Ketuk <b>Add / Tambah</b> di pojok kanan atas.</li>
+                        </ol>
+                    `;
+                } else if (isAndroid) {
+                    guideBox.innerHTML = `
+                        <div class="font-extrabold text-sidebar flex items-center gap-1.5"><i class="fab fa-android text-emerald-600"></i> Cara Install WebAPK di Android (Chrome)</div>
+                        <ol class="list-decimal pl-4 space-y-1">
+                            <li>Pastikan dibuka di <b>Google Chrome</b> mode normal (bukan Incognito / Penyamaran).</li>
+                            <li>Ketuk ikon titik tiga <b>(⋮)</b> di pojok kanan atas Chrome.</li>
+                            <li>Pilih <b>Install app</b> (atau <b>Tambahkan ke layar utama → Install</b>).</li>
+                            <li>Jika hanya muncul <i>Create shortcut</i>, periksa status syarat WebAPK di bawah.</li>
+                        </ol>
+                    `;
+                } else {
+                    guideBox.innerHTML = `
+                        <div class="font-extrabold text-sidebar flex items-center gap-1.5"><i class="fas fa-laptop"></i> Cara Install di Komputer (Chrome / Edge)</div>
+                        <ol class="list-decimal pl-4 space-y-1">
+                            <li>Klik ikon <b>Install</b> (layar dengan panah bawah) di ujung kanan kolom alamat (Address Bar).</li>
+                            <li>Atau klik menu <b>(⋮) → Cast, save, and share → Install KopiKita</b>.</li>
+                        </ol>
+                    `;
+                }
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => content.classList.remove('scale-95', 'opacity-0'), 10);
+            runPwaDiagnostics();
+        }
+
+        function closePwaInstallModal() {
+            const modal = document.getElementById('pwa-install-modal');
+            const content = document.getElementById('pwa-install-modal-content');
+            if (!modal || !content) return;
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        async function runPwaDiagnostics() {
+            const listEl = document.getElementById('pwa-diag-list');
+            if (!listEl) return;
+            listEl.innerHTML = '<div class="text-gray-400">Memeriksa syarat WebAPK...</div>';
+
+            const renderRow = (ok, label, note) => `
+                <div class="flex items-start justify-between gap-2">
+                    <span class="flex items-center gap-1.5 font-semibold ${ok ? 'text-emerald-700' : 'text-red-600'}">
+                        <i class="fas ${ok ? 'fa-check-circle' : 'fa-times-circle'}"></i> ${escapeHtml(label)}
+                    </span>
+                    <span class="text-[11px] text-gray-500 text-right">${escapeHtml(note)}</span>
+                </div>`;
+
+            const rows = [];
+            const isHttps = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+            rows.push(renderRow(isHttps && !isGAS(), 'HTTPS Non-Iframe', isGAS() ? 'Di dalam GAS' : window.location.protocol.replace(':', '').toUpperCase()));
+
+            // Cek manifest.json
+            let manifestOk = false;
+            let manifestNote = 'Tidak ditemukan';
+            try {
+                const res = await fetch('/manifest.json', { cache: 'no-store' });
+                if (res.ok) {
+                    const m = await res.json();
+                    manifestOk = Boolean(m && m.name && Array.isArray(m.icons) && m.icons.length > 0);
+                    manifestNote = manifestOk ? 'Valid' : 'Format tidak lengkap';
+                } else {
+                    manifestNote = 'HTTP ' + res.status;
+                }
+            } catch (e) {
+                manifestNote = 'Gagal dimuat';
+            }
+            rows.push(renderRow(manifestOk, 'File /manifest.json', manifestNote));
+
+            // Cek ikon PNG 192px (syarat wajib WebAPK Android)
+            let iconOk = false;
+            let iconNote = 'Tidak ditemukan';
+            try {
+                const res = await fetch('/icon-192.png', { cache: 'no-store' });
+                const ct = (res.headers.get('content-type') || '').toLowerCase();
+                iconOk = res.ok && ct.includes('image/png');
+                iconNote = iconOk ? 'PNG 192×192 OK' : (res.ok ? `Bukan PNG (${ct || 'unknown'})` : 'HTTP ' + res.status);
+            } catch (e) {
+                iconNote = 'Gagal dimuat';
+            }
+            rows.push(renderRow(iconOk, 'Ikon PNG (/icon-192.png)', iconNote));
+
+            // Cek Service Worker
+            let swOk = false;
+            let swNote = 'Belum aktif';
+            if ('serviceWorker' in navigator) {
+                try {
+                    const reg = await navigator.serviceWorker.getRegistration('/');
+                    swOk = Boolean(reg && (reg.active || reg.installing || reg.waiting));
+                    swNote = swOk ? 'Terdaftar' : 'Belum terdaftar (/sw.js?)';
+                } catch (e) {
+                    swNote = 'Diblokir browser';
+                }
+            } else {
+                swNote = 'Tidak didukung';
+            }
+            rows.push(renderRow(swOk, 'Service Worker (/sw.js)', swNote));
+
+            rows.push(renderRow(Boolean(deferredPwaPrompt), 'Prompt Otomatis Chrome', deferredPwaPrompt ? 'Siap 1-Klik' : 'Gunakan menu ⋮ Chrome'));
+
+            listEl.innerHTML = rows.join('');
         }
 
         function dismissPwaBanner() {
