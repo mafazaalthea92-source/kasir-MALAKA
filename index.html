@@ -2337,6 +2337,46 @@
                     </div>
                 </div>
 
+                <!-- Unduh Paket File WebAPK Siap Upload ke GitHub -->
+                <div id="pwa-download-kit-box" class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold text-amber-800 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fab fa-github text-sm"></i> Paket File WebAPK (GitHub)
+                        </span>
+                        <span id="pwa-kit-status-badge" class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900 text-[10px] font-bold">Siap Unduh</span>
+                    </div>
+                    <p class="text-[11px] text-gray-600 leading-relaxed">
+                        Unduh file pendukung WebAPK (<code>manifest.json</code>, <code>sw.js</code>, <code>vercel.json</code>, <code>icon.svg</code>, <code>api/icon.js</code>, <code>api/gas.js</code>), ekstrak ZIP lalu upload ke repository GitHub Anda (<b>Add file → Upload files</b>).
+                    </p>
+                    <button type="button" onclick="downloadWebApkBundleZip()" class="w-full py-2.5 bg-sidebar hover:bg-sidebar-dark text-white rounded-xl font-bold text-xs transition shadow-sm flex items-center justify-center gap-2">
+                        <i class="fas fa-file-archive text-accent-yellow"></i> Unduh Paket WebAPK (.zip)
+                    </button>
+                    <button type="button" onclick="toggleWebApkSingleFiles()" class="w-full py-1.5 text-[11px] font-bold text-sidebar hover:underline flex items-center justify-center gap-1">
+                        <i class="fas fa-folder-open text-[10px]"></i>
+                        <span id="pwa-single-files-toggle-label">Atau unduh file satuan (tanpa ekstrak ZIP)</span>
+                    </button>
+                    <div id="pwa-single-files-list" class="hidden grid grid-cols-2 gap-1.5 pt-1">
+                        <button type="button" onclick="downloadWebApkSingleFile('manifest.json')" class="px-2.5 py-2 bg-white hover:bg-teal-50 border border-gray-200 rounded-xl text-[11px] font-bold text-gray-700 flex items-center justify-between gap-1 transition">
+                            <span class="truncate">manifest.json</span><i class="fas fa-download text-sidebar text-[10px]"></i>
+                        </button>
+                        <button type="button" onclick="downloadWebApkSingleFile('sw.js')" class="px-2.5 py-2 bg-white hover:bg-teal-50 border border-gray-200 rounded-xl text-[11px] font-bold text-gray-700 flex items-center justify-between gap-1 transition">
+                            <span class="truncate">sw.js</span><i class="fas fa-download text-sidebar text-[10px]"></i>
+                        </button>
+                        <button type="button" onclick="downloadWebApkSingleFile('vercel.json')" class="px-2.5 py-2 bg-white hover:bg-teal-50 border border-gray-200 rounded-xl text-[11px] font-bold text-gray-700 flex items-center justify-between gap-1 transition">
+                            <span class="truncate">vercel.json</span><i class="fas fa-download text-sidebar text-[10px]"></i>
+                        </button>
+                        <button type="button" onclick="downloadWebApkSingleFile('icon.svg')" class="px-2.5 py-2 bg-white hover:bg-teal-50 border border-gray-200 rounded-xl text-[11px] font-bold text-gray-700 flex items-center justify-between gap-1 transition">
+                            <span class="truncate">icon.svg</span><i class="fas fa-download text-sidebar text-[10px]"></i>
+                        </button>
+                        <button type="button" onclick="downloadWebApkSingleFile('api/icon.js')" class="px-2.5 py-2 bg-white hover:bg-teal-50 border border-gray-200 rounded-xl text-[11px] font-bold text-gray-700 flex items-center justify-between gap-1 transition">
+                            <span class="truncate">api/icon.js</span><i class="fas fa-download text-sidebar text-[10px]"></i>
+                        </button>
+                        <button type="button" onclick="downloadWebApkSingleFile('api/gas.js')" class="px-2.5 py-2 bg-white hover:bg-teal-50 border border-gray-200 rounded-xl text-[11px] font-bold text-gray-700 flex items-center justify-between gap-1 transition">
+                            <span class="truncate">api/gas.js</span><i class="fas fa-download text-sidebar text-[10px]"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <button type="button" onclick="closePwaInstallModal()" class="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-xs transition">
                     Tutup
                 </button>
@@ -2642,6 +2682,472 @@
             rows.push(renderRow(Boolean(deferredPwaPrompt), 'Prompt Otomatis Chrome', deferredPwaPrompt ? 'Siap 1-Klik' : 'Gunakan menu ⋮ Chrome'));
 
             listEl.innerHTML = rows.join('');
+
+            // Perbarui sorotan kotak unduh paket WebAPK berdasarkan status file di server
+            const kitBox = document.getElementById('pwa-download-kit-box');
+            const kitBadge = document.getElementById('pwa-kit-status-badge');
+            const allFilesReady = manifestOk && iconOk && swOk;
+            if (kitBox && kitBadge) {
+                if (allFilesReady) {
+                    kitBox.className = 'bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5';
+                    kitBadge.className = 'px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold';
+                    kitBadge.textContent = 'File Terpasang';
+                } else {
+                    kitBox.className = 'bg-amber-50/80 border border-amber-300 rounded-2xl p-3.5 space-y-2.5';
+                    kitBadge.className = 'px-2 py-0.5 rounded-md bg-amber-200/90 text-amber-900 text-[10px] font-bold';
+                    kitBadge.textContent = 'Perlu Upload ke GitHub';
+                }
+            }
+        }
+
+        function toggleWebApkSingleFiles() {
+            const listEl = document.getElementById('pwa-single-files-list');
+            const lblEl = document.getElementById('pwa-single-files-toggle-label');
+            if (!listEl) return;
+            const isHidden = listEl.classList.contains('hidden');
+            listEl.classList.toggle('hidden');
+            if (lblEl) {
+                lblEl.textContent = isHidden
+                    ? 'Sembunyikan daftar file satuan'
+                    : 'Atau unduh file satuan (tanpa ekstrak ZIP)';
+            }
+        }
+
+        function getWebApkBundleFiles() {
+            const shopTitle = (state.shopName || 'KopiKita').trim() || 'KopiKita';
+            const manifestObj = {
+                id: '/',
+                name: shopTitle + ' - POS & Cafe Management',
+                short_name: shopTitle.slice(0, 12),
+                description: 'Aplikasi Kasir (POS), Kalkulator HPP, dan Manajemen Kafe Modern',
+                lang: 'id',
+                dir: 'ltr',
+                start_url: '/?source=pwa',
+                scope: '/',
+                display: 'standalone',
+                display_override: ['standalone', 'minimal-ui'],
+                orientation: 'any',
+                background_color: '#f4f7f6',
+                theme_color: '#0a5c5b',
+                categories: ['business', 'finance', 'productivity'],
+                prefer_related_applications: false,
+                icons: [
+                    { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+                    { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+                    { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+                ],
+                shortcuts: [
+                    {
+                        name: 'Kasir (POS)',
+                        short_name: 'Kasir',
+                        description: 'Langsung buka layar transaksi kasir',
+                        url: '/?view=pos',
+                        icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }]
+                    },
+                    {
+                        name: 'Riwayat Transaksi',
+                        short_name: 'Transaksi',
+                        description: 'Lihat transaksi & tutup buku harian',
+                        url: '/?view=reports',
+                        icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }]
+                    }
+                ]
+            };
+
+            const vercelObj = {
+                version: 2,
+                headers: [
+                    {
+                        source: '/sw.js',
+                        headers: [
+                            { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+                            { key: 'Service-Worker-Allowed', value: '/' }
+                        ]
+                    },
+                    {
+                        source: '/manifest.json',
+                        headers: [
+                            { key: 'Content-Type', value: 'application/manifest+json; charset=utf-8' },
+                            { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }
+                        ]
+                    },
+                    {
+                        source: '/(.*)',
+                        headers: [
+                            { key: 'X-Content-Type-Options', value: 'nosniff' },
+                            { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+                            { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
+                        ]
+                    }
+                ],
+                rewrites: [
+                    { source: '/icon-192.png', destination: '/api/icon?size=192&maskable=0' },
+                    { source: '/icon-512.png', destination: '/api/icon?size=512&maskable=0' },
+                    { source: '/icon-maskable-512.png', destination: '/api/icon?size=512&maskable=1' },
+                    { source: '/apple-touch-icon.png', destination: '/api/icon?size=180&maskable=1' }
+                ]
+            };
+
+            const swContent = [
+                "const CACHE_NAME = 'kopikita-pwa-v2';",
+                'const APP_SHELL = [',
+                "  '/',",
+                "  '/index.html',",
+                "  '/manifest.json',",
+                "  '/icon.svg',",
+                "  '/icon-192.png',",
+                "  '/icon-512.png',",
+                "  '/icon-maskable-512.png',",
+                "  '/apple-touch-icon.png',",
+                "  'https://cdn.tailwindcss.com',",
+                "  'https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js',",
+                "  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'",
+                '];',
+                '',
+                "self.addEventListener('install', (event) => {",
+                '  self.skipWaiting();',
+                '  event.waitUntil(',
+                '    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL).catch(() => {}))',
+                '  );',
+                '});',
+                '',
+                "self.addEventListener('activate', (event) => {",
+                '  event.waitUntil(',
+                '    caches.keys()',
+                '      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))',
+                '      .then(() => self.clients.claim())',
+                '  );',
+                '});',
+                '',
+                "self.addEventListener('fetch', (event) => {",
+                "  if (event.request.method !== 'GET') return;",
+                "  const url = event.request.url || '';",
+                "  if (url.includes('/api/gas') || url.includes('script.google.com') || url.includes('script.googleusercontent.com')) {",
+                '    return;',
+                '  }',
+                '  event.respondWith(',
+                '    fetch(event.request)',
+                '      .then((res) => {',
+                '        if (res && res.status === 200) {',
+                '          const clone = res.clone();',
+                '          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});',
+                '        }',
+                '        return res;',
+                '      })',
+                '      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((cached) => {',
+                '        if (cached) return cached;',
+                "        if (event.request.mode === 'navigate') {",
+                "          return caches.match('/index.html') || caches.match('/');",
+                '        }',
+                '        return new Response(',
+                "          '<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Offline</title></head><body style=\"font-family:sans-serif;text-align:center;padding:40px;background:#f4f7f6;color:#0a5c5b\"><h2>Aplikasi sedang Offline</h2><p>Periksa koneksi internet Anda lalu muat ulang halaman.</p></body></html>',",
+                "          { headers: { 'Content-Type': 'text/html; charset=utf-8' } }",
+                '        );',
+                '      }))',
+                '  );',
+                '});'
+            ].join('\n');
+
+            const iconSvgContent = [
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">',
+                '  <rect width="512" height="512" rx="112" fill="#0a5c5b"/>',
+                '  <circle cx="400" cy="112" r="56" fill="#facc15" opacity="0.22"/>',
+                '  <g transform="translate(96, 116) scale(13.3)" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">',
+                '    <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>',
+                '    <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" fill="#15c3a4" fill-opacity="0.28"/>',
+                '    <line x1="6" y1="2" x2="6" y2="4" stroke="#facc15"/>',
+                '    <line x1="10" y1="2" x2="10" y2="4" stroke="#facc15"/>',
+                '    <line x1="14" y1="2" x2="14" y2="4" stroke="#facc15"/>',
+                '  </g>',
+                '</svg>'
+            ].join('\n');
+
+            const apiIconJsContent = [
+                "const zlib = require('zlib');",
+                'const ICON_CACHE = {};',
+                'const CRC_TABLE = new Uint32Array(256);',
+                'for (let n = 0; n < 256; n++) {',
+                '  let c = n;',
+                '  for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);',
+                '  CRC_TABLE[n] = c >>> 0;',
+                '}',
+                'function crc32(buf) {',
+                '  let c = 0xffffffff;',
+                '  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);',
+                '  return (c ^ 0xffffffff) >>> 0;',
+                '}',
+                'function makePngChunk(typeStr, dataBuf) {',
+                "  const typeBuf = Buffer.from(typeStr, 'ascii');",
+                '  const lenBuf = Buffer.alloc(4);',
+                '  lenBuf.writeUInt32BE(dataBuf.length, 0);',
+                '  const crcBuf = Buffer.alloc(4);',
+                '  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, dataBuf])), 0);',
+                '  return Buffer.concat([lenBuf, typeBuf, dataBuf, crcBuf]);',
+                '}',
+                'function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }',
+                'function sdRoundedBox(px, py, cx, cy, hx, hy, r) {',
+                '  const qx = Math.abs(px - cx) - hx + r;',
+                '  const qy = Math.abs(py - cy) - hy + r;',
+                '  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;',
+                '}',
+                'function blendPixel(raw, idx, sr, sg, sb, sa) {',
+                '  if (sa <= 0) return;',
+                '  const da = raw[idx + 3] / 255;',
+                '  const outA = sa + da * (1 - sa);',
+                '  if (outA <= 0) return;',
+                '  raw[idx] = Math.round((sr * sa + raw[idx] * da * (1 - sa)) / outA);',
+                '  raw[idx + 1] = Math.round((sg * sa + raw[idx + 1] * da * (1 - sa)) / outA);',
+                '  raw[idx + 2] = Math.round((sb * sa + raw[idx + 2] * da * (1 - sa)) / outA);',
+                '  raw[idx + 3] = Math.round(outA * 255);',
+                '}',
+                'function generateKopiKitaPng(size, maskable) {',
+                "  const cacheKey = size + '_' + (maskable ? 'm' : 'a');",
+                '  if (ICON_CACHE[cacheKey]) return ICON_CACHE[cacheKey];',
+                '  const rowStride = 1 + size * 4;',
+                '  const raw = Buffer.alloc(rowStride * size);',
+                '  const aa = 1.35 / size;',
+                '  for (let y = 0; y < size; y++) {',
+                '    const rowOffset = y * rowStride;',
+                '    raw[rowOffset] = 0;',
+                '    const py = (y + 0.5) / size;',
+                '    for (let x = 0; x < size; x++) {',
+                '      const px = (x + 0.5) / size;',
+                '      const idx = rowOffset + 1 + x * 4;',
+                '      let bgAlpha = 1;',
+                '      if (!maskable) {',
+                '        const bgDist = sdRoundedBox(px, py, 0.5, 0.5, 0.48, 0.48, 0.21);',
+                '        bgAlpha = clamp01(0.5 - bgDist / aa);',
+                '      }',
+                '      if (bgAlpha <= 0) continue;',
+                '      blendPixel(raw, idx, 10, 92, 91, bgAlpha);',
+                '      const glowAlpha = clamp01(0.5 - (Math.hypot(px - 0.77, py - 0.23) - 0.13) / aa) * 0.18 * bgAlpha;',
+                '      if (glowAlpha > 0) blendPixel(raw, idx, 250, 204, 21, glowAlpha);',
+                '      const cupRadius = py < 0.55 ? 0.022 : 0.075;',
+                '      const cupDist = sdRoundedBox(px, py, 0.46, 0.56, 0.155, 0.14, cupRadius);',
+                '      const cupFillA = clamp01(0.5 - cupDist / aa) * 0.36;',
+                '      if (cupFillA > 0) blendPixel(raw, idx, 21, 195, 164, cupFillA);',
+                '      if (px >= 0.605) {',
+                '        const handleA = clamp01(0.5 - (Math.abs(Math.hypot(px - 0.625, py - 0.55) - 0.078) - 0.02) / aa);',
+                '        if (handleA > 0) blendPixel(raw, idx, 255, 255, 255, handleA);',
+                '      }',
+                '      const cupStrokeA = clamp01(0.5 - (Math.abs(cupDist) - 0.021) / aa);',
+                '      if (cupStrokeA > 0) blendPixel(raw, idx, 255, 255, 255, cupStrokeA);',
+                '      const saucerA = clamp01(0.5 - sdRoundedBox(px, py, 0.485, 0.76, 0.205, 0.02, 0.02) / aa);',
+                '      if (saucerA > 0) blendPixel(raw, idx, 250, 204, 21, saucerA);',
+                '      const steamDist = Math.min(',
+                '        sdRoundedBox(px, py, 0.37, 0.32, 0.017, 0.046, 0.017),',
+                '        sdRoundedBox(px, py, 0.46, 0.305, 0.017, 0.056, 0.017),',
+                '        sdRoundedBox(px, py, 0.55, 0.32, 0.017, 0.046, 0.017)',
+                '      );',
+                '      const steamA = clamp01(0.5 - steamDist / aa);',
+                '      if (steamA > 0) blendPixel(raw, idx, 250, 204, 21, steamA);',
+                '    }',
+                '  }',
+                '  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);',
+                '  const ihdrData = Buffer.alloc(13);',
+                '  ihdrData.writeUInt32BE(size, 0);',
+                '  ihdrData.writeUInt32BE(size, 4);',
+                '  ihdrData[8] = 8; ihdrData[9] = 6;',
+                '  const pngBuffer = Buffer.concat([',
+                '    signature,',
+                "    makePngChunk('IHDR', ihdrData),",
+                "    makePngChunk('IDAT', zlib.deflateSync(raw, { level: 6 })),",
+                "    makePngChunk('IEND', Buffer.alloc(0))",
+                '  ]);',
+                '  ICON_CACHE[cacheKey] = pngBuffer;',
+                '  return pngBuffer;',
+                '}',
+                'module.exports = function handler(req, res) {',
+                '  try {',
+                "    const rawSize = parseInt(req.query && req.query.size ? req.query.size : '192', 10);",
+                '    const size = [180, 192, 512].includes(rawSize) ? rawSize : 192;',
+                "    const maskable = req.query && (req.query.maskable === '1' || req.query.maskable === 'true');",
+                "    res.setHeader('Content-Type', 'image/png');",
+                "    res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');",
+                '    res.status(200).send(generateKopiKitaPng(size, maskable));',
+                '  } catch (err) {',
+                "    res.status(500).json({ ok: false, error: 'Gagal membuat ikon PNG.' });",
+                '  }',
+                '};'
+            ].join('\n');
+
+            const apiGasJsContent = [
+                'function isValidGasExecUrl(url) {',
+                "  return /^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/.+\\/exec(\\?.*)?$/i.test(String(url || '').trim());",
+                '}',
+                'module.exports = async function handler(req, res) {',
+                "  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');",
+                "  res.setHeader('Content-Type', 'application/json; charset=utf-8');",
+                "  if (req.method === 'OPTIONS') { res.status(204).end(); return; }",
+                "  const gasUrl = String(process.env.GAS_API_URL || '').trim().replace(/\\/macros\\/u\\/\\d+\\/s\\//i, '/macros/s/');",
+                "  if (req.method === 'GET' && req.query && req.query.action === 'ping' && req.query.fast === '1') {",
+                "    res.status(200).send(JSON.stringify({ ok: true, mode: 'vercel-proxy', configured: isValidGasExecUrl(gasUrl) }));",
+                '    return;',
+                '  }',
+                '  if (!isValidGasExecUrl(gasUrl)) {',
+                "    res.status(503).send(JSON.stringify({ ok: false, code: 'NO_BACKEND', error: 'Environment Variable GAS_API_URL belum diatur atau tidak valid di Vercel.' }));",
+                '    return;',
+                '  }',
+                '  try {',
+                '    let upstreamRes;',
+                "    if (req.method === 'GET') {",
+                '      const params = new URLSearchParams();',
+                '      if (req.query) {',
+                '        Object.keys(req.query).forEach((key) => {',
+                "          if (key !== 'fast' && req.query[key] !== undefined) params.append(key, String(req.query[key]));",
+                '        });',
+                '      }',
+                "      const sep = gasUrl.includes('?') ? '&' : '?';",
+                "      upstreamRes = await fetch(gasUrl + sep + params.toString(), { method: 'GET', redirect: 'follow' });",
+                "    } else if (req.method === 'POST') {",
+                "      const bodyStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});",
+                "      upstreamRes = await fetch(gasUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: bodyStr });",
+                '    } else {',
+                "      res.status(405).send(JSON.stringify({ ok: false, error: 'Method tidak didukung.' }));",
+                '      return;',
+                '    }',
+                '    const rawText = await upstreamRes.text();',
+                '    try {',
+                '      res.status(200).send(JSON.stringify(JSON.parse(rawText)));',
+                '    } catch (parseErr) {',
+                "      res.status(502).send(JSON.stringify({ ok: false, error: 'Google Apps Script tidak mengembalikan JSON valid. Pastikan deploy diatur Anyone.' }));",
+                '    }',
+                '  } catch (err) {',
+                "    res.status(502).send(JSON.stringify({ ok: false, error: 'Proxy gagal menghubungi Google Apps Script: ' + (err && err.message ? err.message : String(err)) }));",
+                '  }',
+                '};'
+            ].join('\n');
+
+            return [
+                { name: 'manifest.json', mime: 'application/json', content: JSON.stringify(manifestObj, null, 2) },
+                { name: 'sw.js', mime: 'application/javascript', content: swContent },
+                { name: 'vercel.json', mime: 'application/json', content: JSON.stringify(vercelObj, null, 2) },
+                { name: 'icon.svg', mime: 'image/svg+xml', content: iconSvgContent },
+                { name: 'api/icon.js', mime: 'application/javascript', content: apiIconJsContent },
+                { name: 'api/gas.js', mime: 'application/javascript', content: apiGasJsContent }
+            ];
+        }
+
+        // Builder arsip ZIP standar (STORED / uncompressed, zero dependency) untuk paket upload GitHub
+        function buildZipBlob(entries) {
+            const encoder = new TextEncoder();
+            const crcTable = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+                let c = n;
+                for (let k = 0; k < 8; k++) {
+                    c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+                }
+                crcTable[n] = c >>> 0;
+            }
+            const crc32Bytes = (bytes) => {
+                let c = 0xffffffff;
+                for (let i = 0; i < bytes.length; i++) {
+                    c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+                }
+                return (c ^ 0xffffffff) >>> 0;
+            };
+
+            const localParts = [];
+            const centralParts = [];
+            let offset = 0;
+
+            entries.forEach((entry) => {
+                const nameBytes = encoder.encode(entry.name);
+                const dataBytes = encoder.encode(entry.content);
+                const crc = crc32Bytes(dataBytes);
+                const size = dataBytes.length;
+
+                const lh = new Uint8Array(30);
+                const lhv = new DataView(lh.buffer);
+                lhv.setUint32(0, 0x04034b50, true);
+                lhv.setUint16(4, 20, true);
+                lhv.setUint16(6, 0x0800, true);
+                lhv.setUint16(8, 0, true);
+                lhv.setUint16(10, 0, true);
+                lhv.setUint16(12, 0x5421, true);
+                lhv.setUint32(14, crc, true);
+                lhv.setUint32(18, size, true);
+                lhv.setUint32(22, size, true);
+                lhv.setUint16(26, nameBytes.length, true);
+                lhv.setUint16(28, 0, true);
+                localParts.push(lh, nameBytes, dataBytes);
+
+                const ch = new Uint8Array(46);
+                const chv = new DataView(ch.buffer);
+                chv.setUint32(0, 0x02014b50, true);
+                chv.setUint16(4, 20, true);
+                chv.setUint16(6, 20, true);
+                chv.setUint16(8, 0x0800, true);
+                chv.setUint16(10, 0, true);
+                chv.setUint16(12, 0, true);
+                chv.setUint16(14, 0x5421, true);
+                chv.setUint32(16, crc, true);
+                chv.setUint32(20, size, true);
+                chv.setUint32(24, size, true);
+                chv.setUint16(28, nameBytes.length, true);
+                chv.setUint16(30, 0, true);
+                chv.setUint16(32, 0, true);
+                chv.setUint16(34, 0, true);
+                chv.setUint16(36, 0, true);
+                chv.setUint32(38, 0, true);
+                chv.setUint32(42, offset, true);
+                centralParts.push(ch, nameBytes);
+
+                offset += 30 + nameBytes.length + size;
+            });
+
+            const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+            const eocd = new Uint8Array(22);
+            const eocdv = new DataView(eocd.buffer);
+            eocdv.setUint32(0, 0x06054b50, true);
+            eocdv.setUint16(4, 0, true);
+            eocdv.setUint16(6, 0, true);
+            eocdv.setUint16(8, entries.length, true);
+            eocdv.setUint16(10, entries.length, true);
+            eocdv.setUint32(12, centralSize, true);
+            eocdv.setUint32(16, offset, true);
+            eocdv.setUint16(20, 0, true);
+
+            return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        function downloadWebApkBundleZip() {
+            try {
+                const files = getWebApkBundleFiles();
+                const zipBlob = buildZipBlob(files);
+                const slug = (state.shopName || 'kopikita').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kopikita';
+                triggerBlobDownload(zipBlob, `${slug}-webapk-github.zip`);
+                showToast('Paket WebAPK (.zip) berhasil diunduh! Ekstrak lalu upload isinya ke GitHub.', 'success', 4500);
+            } catch (err) {
+                showToast('Gagal membuat file ZIP: ' + (err?.message || err), 'error');
+            }
+        }
+
+        function downloadWebApkSingleFile(filePath) {
+            try {
+                const files = getWebApkBundleFiles();
+                const target = files.find(f => f.name === filePath);
+                if (!target) return;
+                const downloadName = target.name.split('/').pop();
+                const blob = new Blob([target.content], { type: target.mime + ';charset=utf-8' });
+                triggerBlobDownload(blob, downloadName);
+                const folderHint = target.name.includes('/') ? ' (letakkan di dalam folder api/ di GitHub)' : '';
+                showToast(`File ${target.name} diunduh${folderHint}.`, 'success', 4000);
+            } catch (err) {
+                showToast('Gagal mengunduh file: ' + (err?.message || err), 'error');
+            }
         }
 
         function dismissPwaBanner() {
